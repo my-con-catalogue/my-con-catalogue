@@ -101,7 +101,7 @@ export type CatalogueEntry = Awaited<ReturnType<typeof getEventCatalogues>>[numb
 export type CatalogueType = 'booth_catalogue' | 'pickup_only'
 
 export async function getEventBoothNumbers(eventSlug: string): Promise<string[]> {
-  if (!databaseConfigured) return []
+  if (!databaseConfigured) return eventSlug === 'hobbycon-2026' ? Array.from({ length: 33 }, (_, index) => `A${String(index + 1).padStart(2, '0')}`) : []
   const rows = await db
     .select({ boothNumber: eventBooths.boothNumber })
     .from(eventBooths)
