@@ -11,7 +11,8 @@ const boothSpots: BoothSpot[] = [
     return {
       booth: `A${String(number).padStart(2, '0')}`,
       x: number <= 8 ? 385 : 347,
-      y: 261 + row * 34,
+      // The lower four rows have a larger printed gap after A12/A05.
+      y: 261 + row * 34 + (row >= 4 ? 12 : 0),
       width: 29,
       height: 30,
     }
