@@ -23,7 +23,8 @@ const boothSpots: BoothSpot[] = [
     return {
       booth: `A${String(number).padStart(2, '0')}`,
       x: onLeft ? 251 : 288,
-      y: 144 + row * 34,
+      // The source plan inserts a larger gap before A29/A20 and the remaining lower rows.
+      y: 144 + row * 34 + (row >= 4 ? 12 : 0),
       width: 29,
       height: 30,
     }
