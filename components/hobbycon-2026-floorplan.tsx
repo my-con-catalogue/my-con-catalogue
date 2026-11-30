@@ -1,0 +1,77 @@
+import Image from 'next/image'
+import type { CatalogueEntry } from '@/lib/queries'
+
+type BoothSpot = { booth: string; x: number; y: number; width: number; height: number }
+
+// Coordinates follow the printed A01–A33 tiles on the left side of the supplied floorplan.
+const boothSpots: BoothSpot[] = [
+  ...Array.from({ length: 16 }, (_, index) => {
+    const number = index + 1
+    const row = number <= 8 ? 8 - number : number - 9
+    return {
+      booth: `A${String(number).padStart(2, '0')}`,
+      x: number <= 8 ? 385 : 347,
+      y: 270 + row * 34,
+      width: 30,
+      height: 30,
+    }
+  }),
+  ...Array.from({ length: 16 }, (_, index) => {
+    const number = index + 17
+    const onLeft = number >= 25
+    const row = onLeft ? number - 25 : 24 - number
+    return {
+      booth: `A${String(number).padStart(2, '0')}`,
+      x: onLeft ? 248 : 285,
+      y: 143 + row * 34,
+      width: 30,
+      height: 30,
+    }
+  }),
+  { booth: 'A33', x: 170, y: 445, width: 43, height: 46 },
+]
+
+function findCatalogue(booth: string, entries: readonly CatalogueEntry[]) {
+  return entries.find((entry) => {
+    const codes = [...entry.booth.matchAll(/\bA\s*[-–—]?\s*0*(\d{1,2})(?!\d)/gi)]
+      .map((match) => `A${String(Number(match[1])).padStart(2, '0')}`)
+    return codes.includes(booth)
+  })
+}
+
+export function Hobbycon2026Floorplan({ entries }: { entries: readonly CatalogueEntry[] }) {
+  return (
+    <div className="overflow-visible rounded-2xl border border-border bg-white shadow-sm">
+      <div data-floorplan-canvas className="relative aspect-[2048/1282] w-full">
+        <Image
+          src="/events/hobbycon-2026-floorplan.jpeg"
+          alt="Hobbycon 2026 event floor plan showing Arts and Crafts booths A01 to A33"
+          fill
+          sizes="(max-width: 1152px) 100vw, 1152px"
+          className="object-fill"
+        />
+        <svg viewBox="0 0 2048 1282" preserveAspectRatio="none" className="absolute inset-0 size-full" role="group" aria-label="Hobbycon 2026 interactive Artist Alley booth map">
+          {boothSpots.map((spot) => {
+            const entry = findCatalogue(spot.booth, entries)
+            const rect = { x: spot.x, y: spot.y, width: spot.width, height: spot.height }
+            return entry ? (
+              <a key={spot.booth} href={`/events/${entry.eventSlug}/catalogues/${entry.id}`} aria-label={`${spot.booth}: ${entry.artistName}, preview catalogue`}>
+                <title>{`${spot.booth} · ${entry.artistName} — preview catalogue`}</title>
+                <rect {...rect} rx="4" className="fill-amber-300/20 stroke-amber-100 transition-colors hover:fill-amber-200/55 focus:fill-amber-200/55" strokeWidth="3" />
+              </a>
+            ) : (
+              <g key={spot.booth} aria-label={`${spot.booth}: catalogue not listed yet`}>
+                <title>{`${spot.booth} — catalogue not listed yet`}</title>
+                <rect {...rect} rx="4" fill="transparent" />
+              </g>
+            )
+          })}
+        </svg>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3 text-sm text-muted-foreground">
+        <span className="inline-flex items-center gap-2"><span className="size-3 rounded-sm border-2 border-amber-200 bg-amber-300/30" aria-hidden="true" /> Catalogue listed — click the booth</span>
+        <span className="inline-flex items-center gap-2"><span className="size-3 rounded-sm bg-gray-400" aria-hidden="true" /> Catalogue not listed yet</span>
+      </div>
+    </div>
+  )
+}
