@@ -11,8 +11,8 @@ const boothSpots: BoothSpot[] = [
     return {
       booth: `A${String(number).padStart(2, '0')}`,
       x: number <= 8 ? 385 : 347,
-      y: 270 + row * 34,
-      width: 30,
+      y: 261 + row * 34,
+      width: 29,
       height: 30,
     }
   }),
@@ -22,13 +22,13 @@ const boothSpots: BoothSpot[] = [
     const row = onLeft ? number - 25 : 24 - number
     return {
       booth: `A${String(number).padStart(2, '0')}`,
-      x: onLeft ? 248 : 285,
-      y: 143 + row * 34,
-      width: 30,
+      x: onLeft ? 251 : 288,
+      y: 144 + row * 34,
+      width: 29,
       height: 30,
     }
   }),
-  { booth: 'A33', x: 170, y: 445, width: 43, height: 46 },
+  { booth: 'A33', x: 171, y: 433, width: 46, height: 47 },
 ]
 
 function findCatalogue(booth: string, entries: readonly CatalogueEntry[]) {
@@ -57,7 +57,7 @@ export function Hobbycon2026Floorplan({ entries }: { entries: readonly Catalogue
             return entry ? (
               <a key={spot.booth} href={`/events/${entry.eventSlug}/catalogues/${entry.id}`} aria-label={`${spot.booth}: ${entry.artistName}, preview catalogue`}>
                 <title>{`${spot.booth} · ${entry.artistName} — preview catalogue`}</title>
-                <rect {...rect} rx="4" className="fill-amber-300/20 stroke-amber-100 transition-colors hover:fill-amber-200/55 focus:fill-amber-200/55" strokeWidth="3" />
+                <rect {...rect} rx="4" className="fill-amber-300/20 stroke-amber-100 transition-colors hover:fill-amber-200/55 focus:fill-amber-200/55" strokeWidth="2" />
               </a>
             ) : (
               <g key={spot.booth} aria-label={`${spot.booth}: catalogue not listed yet`}>
