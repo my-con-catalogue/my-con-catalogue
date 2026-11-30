@@ -53,16 +53,18 @@ export function Hobbycon2026Floorplan({ entries }: { entries: readonly Catalogue
         <svg viewBox="0 0 2048 1282" preserveAspectRatio="none" className="absolute inset-0 size-full" role="group" aria-label="Hobbycon 2026 interactive Artist Alley booth map">
           {boothSpots.map((spot) => {
             const entry = findCatalogue(spot.booth, entries)
-            const rect = { x: spot.x, y: spot.y, width: spot.width, height: spot.height }
+            // Keep the visible frame just inside the printed booth tile; the SVG link itself
+            // retains the full tile-sized hit target for easier clicking.
+            const rect = { x: spot.x + 2, y: spot.y + 2, width: spot.width - 4, height: spot.height - 4 }
             return entry ? (
               <a key={spot.booth} href={`/events/${entry.eventSlug}/catalogues/${entry.id}`} aria-label={`${spot.booth}: ${entry.artistName}, preview catalogue`}>
                 <title>{`${spot.booth} · ${entry.artistName} — preview catalogue`}</title>
-                <rect {...rect} rx="4" className="fill-amber-300/20 stroke-amber-100 transition-colors hover:fill-amber-200/55 focus:fill-amber-200/55" strokeWidth="2" />
+                <rect {...rect} className="fill-amber-300/20 stroke-amber-100 transition-colors hover:fill-amber-200/55 focus:fill-amber-200/55" strokeWidth="1.5" />
               </a>
             ) : (
               <g key={spot.booth} aria-label={`${spot.booth}: catalogue not listed yet`}>
                 <title>{`${spot.booth} — catalogue not listed yet`}</title>
-                <rect {...rect} rx="4" fill="transparent" />
+                <rect {...rect} fill="transparent" />
               </g>
             )
           })}
