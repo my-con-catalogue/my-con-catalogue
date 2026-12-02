@@ -1,4 +1,5 @@
 import { and, asc, count, desc, eq, sql } from 'drizzle-orm'
+import { unstable_cache } from 'next/cache'
 import { db } from '@/lib/db'
 import { catalogueEntries, eventBooths, events, fanCafes, interestChecks, stampRallies } from '@/lib/db/schema'
 import { previewEvents } from '@/lib/preview-events'
@@ -8,6 +9,20 @@ import { uniqueSortedTags } from '@/lib/tag-utils'
 
 export type EventRow = typeof events.$inferSelect
 const databaseConfigured = Boolean(process.env.POSTGRES_URL ?? process.env.DATABASE_URL)
+const PUBLIC_QUERY_CACHE_SECONDS = 300
+
+// Cache shared directory data for five minutes; page-level hourly revalidation
+// remains unchanged. User/session data stays request-specific.
+function cachePublicQuery<Args extends unknown[], Result>(
+  name: string,
+  tags: string[],
+  loader: (...args: Args) => Promise<Result>,
+) {
+  return unstable_cache(loader, [`mycc-public-${name}`], {
+    revalidate: PUBLIC_QUERY_CACHE_SECONDS,
+    tags,
+  })
+}
 
 function cleanTextArray(values: readonly unknown[] | null | undefined): string[] {
   return (values ?? []).filter(
@@ -23,7 +38,7 @@ function uniqueInstagramHandles(handles: readonly string[] | null | undefined) {
   return [...new Set((handles ?? []).map((handle) => handle.trim().replace(/^@/, '')).filter(Boolean))]
 }
 
-export async function getEvents() {
+async function loadEvents() {
   if (!databaseConfigured) return previewEvents.map((event) => ({
     ...event,
     catalogueCount: previewCatalogueEntries.filter((entry) => entry.eventSlug === event.slug).length,
@@ -49,15 +64,20 @@ export async function getEvents() {
     .orderBy(asc(events.year), asc(events.displayOrder), asc(events.name))
 }
 
+const cachedGetEvents = cachePublicQuery('getEvents', ['mycc:events', 'mycc:catalogues'], loadEvents)
+export function getEvents() {
+  return databaseConfigured ? cachedGetEvents() : loadEvents()
+}
+
 export type EventWithCount = Awaited<ReturnType<typeof getEvents>>[number]
 
-export async function getEventBySlug(slug: string) {
+async function loadEventBySlug(slug: string) {
   if (!databaseConfigured) return previewEvents.find((event) => event.slug === slug) ?? null
   const [event] = await db.select().from(events).where(eq(events.slug, slug)).limit(1)
   return event ?? null
 }
 
-export async function getEventCatalogues(eventSlug: string) {
+async function loadEventCatalogues(eventSlug: string) {
   if (!databaseConfigured) return previewCatalogueEntries.filter((entry) => entry.eventSlug === eventSlug).map((entry) => ({
     ...entry,
     orderCutoff: null,
@@ -97,10 +117,20 @@ export async function getEventCatalogues(eventSlug: string) {
   }))
 }
 
+const cachedGetEventBySlug = cachePublicQuery('getEventBySlug', ['mycc:events'], loadEventBySlug)
+export function getEventBySlug(slug: string) {
+  return databaseConfigured ? cachedGetEventBySlug(slug) : loadEventBySlug(slug)
+}
+
+const cachedGetEventCatalogues = cachePublicQuery('getEventCatalogues', ['mycc:catalogues'], loadEventCatalogues)
+export function getEventCatalogues(eventSlug: string) {
+  return databaseConfigured ? cachedGetEventCatalogues(eventSlug) : loadEventCatalogues(eventSlug)
+}
+
 export type CatalogueEntry = Awaited<ReturnType<typeof getEventCatalogues>>[number]
 export type CatalogueType = 'booth_catalogue' | 'pickup_only'
 
-export async function getEventBoothNumbers(eventSlug: string): Promise<string[]> {
+async function loadEventBoothNumbers(eventSlug: string): Promise<string[]> {
   if (!databaseConfigured) return eventSlug === 'hobbycon-2026' ? Array.from({ length: 33 }, (_, index) => `A${String(index + 1).padStart(2, '0')}`) : []
   const rows = await db
     .select({ boothNumber: eventBooths.boothNumber })
@@ -110,7 +140,7 @@ export async function getEventBoothNumbers(eventSlug: string): Promise<string[]>
   return rows.map((row) => row.boothNumber)
 }
 
-export async function getEventCatalogueById(eventSlug: string, catalogueId: number) {
+async function loadEventCatalogueById(eventSlug: string, catalogueId: number) {
   if (!databaseConfigured) {
     const entry = previewCatalogueEntries.find((item) => item.eventSlug === eventSlug && item.id === catalogueId)
     const event = previewEvents.find((item) => item.slug === eventSlug)
@@ -156,7 +186,7 @@ export async function getEventCatalogueById(eventSlug: string, catalogueId: numb
   } : null
 }
 
-export async function getEventStampRallies(eventId: number) {
+async function loadEventStampRallies(eventId: number) {
   if (!databaseConfigured) return []
   return db
     .select({
@@ -178,7 +208,7 @@ export async function getEventStampRallies(eventId: number) {
     .orderBy(asc(stampRallies.title))
 }
 
-export async function getFanCafes() {
+async function loadFanCafes() {
   const cafes = databaseConfigured
     ? await db.select().from(fanCafes)
     : previewFanCafes
@@ -202,7 +232,7 @@ export async function getFanCafes() {
   })
 }
 
-export async function getInterestChecks() {
+async function loadInterestChecks() {
   if (!databaseConfigured) return []
   const rows = await db
     .select()
@@ -211,7 +241,7 @@ export async function getInterestChecks() {
   return rows.map((row) => ({ ...row, type: sortedTags(row.type), fandom: sortedTags(row.fandom) }))
 }
 
-export async function getArtistsWithAppearances() {
+async function loadArtistsWithAppearances() {
   if (!databaseConfigured) {
     const map = new Map<string, {
       id: number
@@ -295,9 +325,39 @@ export async function getArtistsWithAppearances() {
   return [...map.values()]
 }
 
+const cachedGetArtistsWithAppearances = cachePublicQuery('getArtistsWithAppearances', ['mycc:artists', 'mycc:catalogues'], loadArtistsWithAppearances)
+export function getArtistsWithAppearances() {
+  return databaseConfigured ? cachedGetArtistsWithAppearances() : loadArtistsWithAppearances()
+}
+
+const cachedGetEventBoothNumbers = cachePublicQuery('getEventBoothNumbers', ['mycc:event-booths'], loadEventBoothNumbers)
+export function getEventBoothNumbers(eventSlug: string) {
+  return databaseConfigured ? cachedGetEventBoothNumbers(eventSlug) : loadEventBoothNumbers(eventSlug)
+}
+
+const cachedGetEventCatalogueById = cachePublicQuery('getEventCatalogueById', ['mycc:catalogues'], loadEventCatalogueById)
+export function getEventCatalogueById(eventSlug: string, catalogueId: number) {
+  return databaseConfigured ? cachedGetEventCatalogueById(eventSlug, catalogueId) : loadEventCatalogueById(eventSlug, catalogueId)
+}
+
+const cachedGetEventStampRallies = cachePublicQuery('getEventStampRallies', ['mycc:stamp-rallies'], loadEventStampRallies)
+export function getEventStampRallies(eventId: number) {
+  return databaseConfigured ? cachedGetEventStampRallies(eventId) : loadEventStampRallies(eventId)
+}
+
+const cachedGetFanCafes = cachePublicQuery('getFanCafes', ['mycc:fan-events'], loadFanCafes)
+export function getFanCafes() {
+  return databaseConfigured ? cachedGetFanCafes() : loadFanCafes()
+}
+
+const cachedGetInterestChecks = cachePublicQuery('getInterestChecks', ['mycc:interest-checks'], loadInterestChecks)
+export function getInterestChecks() {
+  return databaseConfigured ? cachedGetInterestChecks() : loadInterestChecks()
+}
+
 export type ArtistWithAppearances = Awaited<ReturnType<typeof getArtistsWithAppearances>>[number]
 
-export async function getStats() {
+async function loadStats() {
   if (!databaseConfigured) {
     const [eventRows, artistRows, cafeRows] = await Promise.all([
       getEvents(),
@@ -312,4 +372,9 @@ export async function getStats() {
     db.select({ value: count() }).from(fanCafes),
   ])
   return { events: e.value, artists: a.value, fanCafes: f.value }
+}
+
+const cachedGetStats = cachePublicQuery('getStats', ['mycc:public-stats', 'mycc:events', 'mycc:catalogues', 'mycc:fan-events'], loadStats)
+export function getStats() {
+  return databaseConfigured ? cachedGetStats() : loadStats()
 }
