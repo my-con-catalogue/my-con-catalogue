@@ -1,11 +1,9 @@
 import type { MetadataRoute } from 'next'
 
-/**
- * Signal that this site and its artist artwork should not be fetched for AI
- * training, assistant answers, AI search, or agent browsing. These directives
- * are requests to cooperative crawlers, not access controls. Use Vercel Firewall
- * AI Bots rules to enforce the same preference at the edge.
- */
+// Basically to make sure the whole site and artwork shouldn't be fetched for AI
+// Should list out AI training, assistants, AI search, agent browsing. Also add the Vercel firewall to enforce
+
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
