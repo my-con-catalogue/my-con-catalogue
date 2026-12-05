@@ -1,4 +1,7 @@
+'use client'
+
 import Image from 'next/image'
+import { useSavedCatalogueKeys } from '@/lib/use-saved-catalogue-keys'
 import type { CatalogueEntry } from '@/lib/queries'
 
 type BoothSpot = { booth: string; x: number; y: number; width: number; height: number }
@@ -43,6 +46,7 @@ function findCatalogue(booth: string, entries: readonly CatalogueEntry[]) {
 }
 
 export function YumeAcg2026Floorplan({ entries }: { entries: readonly CatalogueEntry[] }) {
+  const savedCatalogueKeys = useSavedCatalogueKeys()
   return (
     <div className="overflow-visible rounded-2xl border border-border bg-white shadow-sm">
       <div data-floorplan-canvas className="relative aspect-[927/451] w-full">
@@ -63,11 +67,12 @@ export function YumeAcg2026Floorplan({ entries }: { entries: readonly CatalogueE
           ))}
           {booths.map((spot) => {
             const entry = findCatalogue(spot.booth, entries)
+            const isBookmarked = Boolean(entry && savedCatalogueKeys.has(`${entry.eventSlug}:${entry.id}`))
             const rect = { x: spot.x, y: spot.y, width: spot.width, height: spot.height }
             return entry ? (
-              <a key={spot.booth} href={`/events/${entry.eventSlug}/catalogues/${entry.id}`} aria-label={`${spot.booth}: ${entry.artistName}, open catalogue`}>
+              <a key={spot.booth} href={`/events/${entry.eventSlug}/catalogues/${entry.id}`} aria-label={`${spot.booth}: ${entry.artistName}${isBookmarked ? ", saved catalogue" : ""}, open catalogue`}>
                 <title>{`${spot.booth} · ${entry.artistName} — open catalogue`}</title>
-                <rect {...rect} rx="2" className="fill-amber-300/20 stroke-amber-100 transition-colors hover:fill-amber-200/55 focus:fill-amber-200/55" strokeWidth="2.5" />
+                <rect {...rect} rx="2" className={isBookmarked ? "fill-emerald-500/70 stroke-emerald-950 transition-colors hover:fill-emerald-400/80 focus:fill-emerald-400/80" : "fill-amber-300/20 stroke-amber-100 transition-colors hover:fill-amber-200/55 focus:fill-amber-200/55"} strokeWidth="2.5" />
               </a>
             ) : (
               <g key={spot.booth} aria-label={`${spot.booth}: catalogue not listed yet`}>
@@ -78,6 +83,7 @@ export function YumeAcg2026Floorplan({ entries }: { entries: readonly CatalogueE
           })}
         </svg>
       </div>
+      <div className="sr-only" aria-live="polite">Saved catalogues are highlighted green on this floorplan.</div>
       <div className="border-t border-border px-4 py-3 text-sm text-muted-foreground">
         Blue A01–A28 Artist Alley booths become clickable when a catalogue is listed.
       </div>

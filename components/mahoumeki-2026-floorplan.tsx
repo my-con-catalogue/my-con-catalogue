@@ -1,4 +1,7 @@
+'use client'
+
 import Image from 'next/image'
+import { useSavedCatalogueKeys } from '@/lib/use-saved-catalogue-keys'
 import type { CatalogueEntry } from '@/lib/queries'
 
 type BoothSpot = { booth: number; x: number; y: number; width: number; height: number }
@@ -69,6 +72,7 @@ function findCatalogue(booth: number, entries: readonly CatalogueEntry[]) {
 }
 
 export function Mahoumeki2026Floorplan({ entries }: { entries: readonly CatalogueEntry[] }) {
+  const savedCatalogueKeys = useSavedCatalogueKeys()
   return (
     <div className="overflow-visible rounded-2xl border border-border bg-white shadow-sm">
       <div data-floorplan-canvas className="relative aspect-[946/579] w-full">
@@ -83,12 +87,13 @@ export function Mahoumeki2026Floorplan({ entries }: { entries: readonly Catalogu
           {spots.map((spot) => {
             const code = String(spot.booth).padStart(2, '0')
             const entry = findCatalogue(spot.booth, entries)
+            const isBookmarked = Boolean(entry && savedCatalogueKeys.has(`${entry.eventSlug}:${entry.id}`))
             const label = boothNames[spot.booth]
             const rect = { x: spot.x, y: spot.y, width: spot.width, height: spot.height }
             return entry ? (
-              <a key={code} href={`/events/${entry.eventSlug}/catalogues/${entry.id}`} aria-label={`${code}: ${entry.artistName}, open catalogue`}>
+              <a key={code} href={`/events/${entry.eventSlug}/catalogues/${entry.id}`} aria-label={`${code}: ${entry.artistName}${isBookmarked ? ", saved catalogue" : ""}, open catalogue`}>
                 <title>{`${code} · ${entry.artistName} — open catalogue`}</title>
-                <rect {...rect} rx="4" className="fill-amber-300/20 stroke-amber-100 transition-colors hover:fill-amber-200/55 focus:fill-amber-200/55" strokeWidth="2.5" />
+                <rect {...rect} rx="4" className={isBookmarked ? "fill-emerald-500/70 stroke-emerald-950 transition-colors hover:fill-emerald-400/80 focus:fill-emerald-400/80" : "fill-amber-300/20 stroke-amber-100 transition-colors hover:fill-amber-200/55 focus:fill-amber-200/55"} strokeWidth="2.5" />
               </a>
             ) : (
               <g key={code} aria-label={`${code}: ${label}, catalogue not listed yet`}>
@@ -105,7 +110,9 @@ export function Mahoumeki2026Floorplan({ entries }: { entries: readonly Catalogu
           ))}
         </svg>
       </div>
+      <div className="sr-only" aria-live="polite">Saved catalogues are highlighted green on this floorplan.</div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3 text-sm text-muted-foreground">
+        <span className="inline-flex items-center gap-2"><span className="size-3 rounded-sm border-2 border-emerald-950 bg-emerald-500" aria-hidden="true" /> Saved catalogue</span>
         <span className="inline-flex items-center gap-2"><span className="size-3 rounded-sm border-2 border-amber-200 bg-amber-300/30" aria-hidden="true" /> Catalogue listed — click the booth</span>
         <span className="inline-flex items-center gap-2"><span className="size-3 rounded-sm border border-indigo-900 bg-indigo-900" aria-hidden="true" /> Artist Alley booth — catalogue not listed yet</span>
         <span className="inline-flex items-center gap-2"><span className="size-3 rounded-sm bg-gray-500" aria-hidden="true" /> Non-catalogue booth</span>

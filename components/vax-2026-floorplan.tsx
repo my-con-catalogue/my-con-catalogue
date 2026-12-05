@@ -1,4 +1,7 @@
+'use client'
+
 import Image from 'next/image'
+import { useSavedCatalogueKeys } from '@/lib/use-saved-catalogue-keys'
 import type { CatalogueEntry } from '@/lib/queries'
 
 type BoothSpot = {
@@ -85,6 +88,7 @@ function findCatalogue(spot: BoothSpot, entries: readonly CatalogueEntry[]) {
 }
 
 export function Vax2026Floorplan({ entries }: { entries: readonly CatalogueEntry[] }) {
+  const savedCatalogueKeys = useSavedCatalogueKeys()
   return (
     <div className="overflow-visible rounded-2xl border border-border bg-[#10072c] shadow-sm">
       <div data-floorplan-canvas className="relative aspect-[2160/1350] w-full">
@@ -105,11 +109,12 @@ export function Vax2026Floorplan({ entries }: { entries: readonly CatalogueEntry
           ))}
           {[...standardBooths, ...rahmahBooths].map((spot) => {
             const entry = findCatalogue(spot, entries)
+            const isBookmarked = Boolean(entry && savedCatalogueKeys.has(`${entry.eventSlug}:${entry.id}`))
             const box = { x: spot.x, y: spot.y, width: spot.width, height: spot.height }
             return entry ? (
-              <a key={spot.booth} href={`/events/${entry.eventSlug}/catalogues/${entry.id}`} aria-label={`${spot.booth}: ${entry.artistName}, open catalogue`}>
+              <a key={spot.booth} href={`/events/${entry.eventSlug}/catalogues/${entry.id}`} aria-label={`${spot.booth}: ${entry.artistName}${isBookmarked ? ", saved catalogue" : ""}, open catalogue`}>
                 <title>{`${spot.booth} · ${entry.artistName} — open catalogue`}</title>
-                <rect {...box} fill="#facc15" fillOpacity="0.32" stroke="#fff7ae" strokeWidth="2.5" className="transition-colors hover:fill-opacity-60 focus:fill-opacity-60" />
+                <rect {...box} fill={isBookmarked ? "#10b981" : "#facc15"} fillOpacity={isBookmarked ? "0.72" : "0.32"} stroke={isBookmarked ? "#064e3b" : "#fff7ae"} strokeWidth="2.5" className="transition-colors hover:fill-opacity-80 focus:fill-opacity-80" />
               </a>
             ) : (
               <g key={spot.booth} aria-label={`${spot.booth}: catalogue not listed yet`}>
@@ -120,7 +125,9 @@ export function Vax2026Floorplan({ entries }: { entries: readonly CatalogueEntry
           })}
         </svg>
       </div>
+      <div className="sr-only" aria-live="polite">Saved catalogues are highlighted green on this floorplan.</div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/10 px-4 py-3 text-sm text-white">
+        <span className="inline-flex items-center gap-2"><span className="size-3 rounded-sm border-2 border-emerald-950 bg-emerald-500" aria-hidden="true" /> Saved catalogue</span>
         <span className="inline-flex items-center gap-2"><span className="size-3 rounded-sm border-2 border-yellow-100 bg-yellow-300/30" aria-hidden="true" /> Yellow Artist Alley booth — clickable when a catalogue is listed</span>
         <span className="inline-flex items-center gap-2"><span className="size-3 rounded-sm border border-gray-200 bg-gray-500" aria-hidden="true" /> Purple C booths — Cosplayer booths, not collected</span>
         <p className="basis-full text-white/75">We collect the yellow Standard Artist Alley and Rahmah table booths. Purple C01–C06 are Cosplayer booths and are not included.</p>
