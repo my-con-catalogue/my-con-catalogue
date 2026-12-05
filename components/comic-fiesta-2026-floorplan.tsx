@@ -4,113 +4,89 @@ import type { CatalogueEntry } from '@/lib/queries'
 type BoothSpot = { booth: string; x: number; y: number; width?: number; height?: number }
 
 const spots: BoothSpot[] = []
-const add = (booth: string, x: number, y: number, width?: number, height?: number) => spots.push({ booth, x, y, width, height })
-const addVertical = (prefix: string, numbers: number[], x: number, startY: number, step: number) => {
-  numbers.forEach((number, index) => add(`${prefix}${String(number).padStart(2, '0')}`, x, startY + index * step))
+const add = (booth: string, x: number, y: number, width = 22, height = 22) => spots.push({ booth, x, y, width, height })
+const addRow = (prefix: string, numbers: number[], xs: number[], y: number | number[], width = 25, height = 21) => {
+  numbers.forEach((number, index) => add(`${prefix}${String(number).padStart(2, '0')}`, xs[index], Array.isArray(y) ? y[index] : y, width, height))
 }
-const addPremiumBallroomColumn = (letter: string, leftX: number, rightX: number, capacity: 18 | 20) => {
-  const leftNumbers = Array.from({ length: capacity / 2 }, (_, index) => capacity - index)
-  const rightNumbers = Array.from({ length: capacity / 2 }, (_, index) => index + 1)
-  for (const [columnX, numbers] of [[leftX, leftNumbers], [rightX, rightNumbers]] as const) {
-    numbers.forEach((number, index) => {
-      const row = index
-      add(`P-${letter}${String(number).padStart(2, '0')}`, columnX, 165 + row * 25 + (row >= 5 ? 12 : 0))
-    })
-  }
+const evenRows = [166, 188, 210, 232, 254, 306, 328, 350, 372, 394]
+const shortRows = [188, 210, 232, 254, 306, 328, 350, 372, 394]
+const addBallroomColumn = (letter: string, leftX: number, rightX: number, rows: number[]) => {
+  const capacity = rows.length * 2
+  rows.forEach((y, index) => {
+    add(`P-${letter}${String(capacity - index).padStart(2, '0')}`, leftX, y, 21, 21)
+    add(`P-${letter}${String(index + 1).padStart(2, '0')}`, rightX, y, 21, 21)
+  })
 }
 
-// Premium Artbooth · Level 3, Grand Ballroom. Each location matches one
-// numbered tile in the source plan; connected catalogue ranges reuse one link.
-addVertical('P-M', Array.from({ length: 11 }, (_, index) => index + 1), 77, 134, 24)
-addPremiumBallroomColumn('L', 136, 160, 20)
-addPremiumBallroomColumn('K', 218, 242, 18)
-addPremiumBallroomColumn('J', 298, 322, 20)
-addPremiumBallroomColumn('H', 379, 403, 20)
-addPremiumBallroomColumn('G', 460, 484, 20)
-addPremiumBallroomColumn('F', 541, 565, 20)
-addPremiumBallroomColumn('E', 622, 646, 20)
-addPremiumBallroomColumn('D', 703, 727, 20)
-addPremiumBallroomColumn('C', 784, 808, 18)
-addPremiumBallroomColumn('B', 865, 889, 20)
-addVertical('P-A', Array.from({ length: 9 }, (_, index) => index + 1), 932, 177, 24)
+// Premium Artbooth · Level 3, Grand Ballroom. Each column has its own printed row alignment.
+addRow('P-M', [1,2,3,4,5,6,7,8,9,10,11], Array(11).fill(80), [136,158,180,202,224,246,268,290,312,334,356], 21, 21)
+addBallroomColumn('L', 138, 159, evenRows)
+addBallroomColumn('K', 218, 239, shortRows)
+addBallroomColumn('J', 297, 319, evenRows)
+addBallroomColumn('H', 377, 398, evenRows)
+addBallroomColumn('G', 456, 478, evenRows)
+addBallroomColumn('F', 536, 558, evenRows)
+addBallroomColumn('E', 615, 637, evenRows)
+addBallroomColumn('D', 695, 716, evenRows)
+addBallroomColumn('C', 774, 796, shortRows)
+addBallroomColumn('B', 854, 876, evenRows)
+addRow('P-A', [1,2,3,4,5,6,7,8,9], Array(9).fill(934), [177,199,221,243,265,287,309,331,353], 21, 21)
 
-// Premium Artbooth · Level 3, Hall 7.
-const addPremiumHallRow = (letter: string, x: number, y: number, topCount: number, bottomCount = topCount) => {
-  for (let number = 1; number <= topCount; number++) add(`P-${letter}${String(number).padStart(2, '0')}`, x + (number - 1) * 26, y, 25, 24)
-  for (let index = 0; index < bottomCount; index++) {
-    const number = topCount + bottomCount - index
-    add(`P-${letter}${String(number).padStart(2, '0')}`, x + index * 26, y + 25, 25, 24)
-  }
-}
-for (let number = 1; number <= 5; number++) add(`P-X${String(number).padStart(2, '0')}`, 1112 + (number - 1) * 26, 120, 25, 25)
-for (let number = 6; number <= 9; number++) add(`P-X${String(number).padStart(2, '0')}`, 1382 + (number - 6) * 26, 120, 25, 25)
-for (let number = 10; number <= 11; number++) add(`P-X${String(number).padStart(2, '0')}`, 1593 + (number - 10) * 26, 120, 25, 25)
-addPremiumHallRow('W', 1124, 188, 5)
-addPremiumHallRow('T', 1288, 188, 6)
-addPremiumHallRow('Q', 1468, 188, 4)
-addPremiumHallRow('V', 1098, 279, 6)
-addPremiumHallRow('S', 1288, 279, 6)
-addPremiumHallRow('P', 1468, 279, 4)
-addPremiumHallRow('U', 1098, 372, 6) // P-U01–12, including corrected P-U05–10 listings.
-addPremiumHallRow('R', 1288, 372, 6)
-addPremiumHallRow('N', 1468, 372, 4) // P-N stops at 08; P-P is its own eight-booth block.
+// Premium Artbooth · Level 3, Hall 7. Booth positions are listed independently for each printed block.
+addRow('P-X', [1,2,3,4,5], [1113,1138,1163,1189,1214], 120, 24, 24)
+addRow('P-X', [6,7,8,9], [1383,1408,1434,1459], 120, 24, 24)
+addRow('P-X', [10,11], [1594,1619], 120, 24, 24)
+addRow('P-W', [1,2,3,4,5], [1124,1150,1175,1201,1226], 187)
+addRow('P-W', [10,9,8,7,6], [1124,1150,1175,1201,1226], 213)
+addRow('P-T', [1,2,3,4,5,6], [1285,1310,1336,1361,1387,1412], 187)
+addRow('P-T', [12,11,10,9,8,7], [1285,1310,1336,1361,1387,1412], 213)
+addRow('P-Q', [1,2,3,4], [1469,1494,1520,1545], 187)
+addRow('P-Q', [8,7,6,5], [1469,1494,1520,1545], 213)
+addRow('P-V', [1,2,3,4,5,6], [1099,1124,1150,1175,1201,1226], 279)
+addRow('P-V', [12,11,10,9,8,7], [1099,1124,1150,1175,1201,1226], 304)
+addRow('P-S', [1,2,3,4,5,6], [1285,1310,1336,1361,1387,1412], 279)
+addRow('P-S', [12,11,10,9,8,7], [1285,1310,1336,1361,1387,1412], 304)
+addRow('P-P', [1,2,3,4], [1469,1494,1520,1545], 279)
+addRow('P-P', [8,7,6,5], [1469,1494,1520,1545], 304)
+addRow('P-U', [1,2,3,4,5,6], [1099,1124,1150,1175,1201,1226], 371)
+addRow('P-U', [12,11,10,9,8,7], [1099,1124,1150,1175,1201,1226], 396)
+addRow('P-R', [1,2,3,4,5,6], [1285,1310,1336,1361,1387,1412], 371)
+addRow('P-R', [12,11,10,9,8,7], [1285,1310,1336,1361,1387,1412], 396)
+addRow('P-N', [1,2,3,4], [1469,1494,1520,1545], 371)
+addRow('P-N', [8,7,6,5], [1469,1494,1520,1545], 396)
 
-// Basic Artbooth · Level 3, Hall 7. Numbers run from left to right as printed.
-const addBasicHallRow = (letter: string, y: number, numberGroups: Array<{ first: number; last: number; x: number }>) => {
-  for (const group of numberGroups) {
-    const direction = group.first >= group.last ? -1 : 1
-    const count = Math.abs(group.last - group.first) + 1
-    for (let index = 0; index < count; index++) {
-      const number = group.first + direction * index
-      add(`B-${letter}${String(number).padStart(2, '0')}`, group.x + index * 29, y, 27, 21)
-    }
-  }
-}
-const basic21Groups = [
-  { first: 21, last: 15, x: 1791 }, { first: 14, last: 10, x: 2060 },
-  { first: 9, last: 5, x: 2242 }, { first: 4, last: 1, x: 2420 },
-]
-const basic13Groups = [
-  { first: 13, last: 10, x: 2057 }, { first: 9, last: 5, x: 2242 }, { first: 4, last: 1, x: 2420 },
-]
-addBasicHallRow('Z', 129, [
-  { first: 19, last: 18, x: 1850 }, { first: 17, last: 11, x: 1950 },
-  { first: 10, last: 5, x: 2192 }, { first: 4, last: 1, x: 2418 },
-])
-for (const [letter, y] of [['Y', 194], ['X', 225], ['W', 293], ['V', 324], ['U', 393], ['T', 424]] as const) addBasicHallRow(letter, y, basic21Groups)
-addBasicHallRow('S', 490, basic13Groups)
-addBasicHallRow('R', 521, [
-  { first: 12, last: 10, x: 2057 }, { first: 9, last: 5, x: 2242 }, { first: 4, last: 1, x: 2420 },
-])
-addBasicHallRow('Q', 588, basic13Groups)
-addBasicHallRow('P', 620, basic13Groups)
-addBasicHallRow('N', 690, [
-  { first: 12, last: 10, x: 2057 }, { first: 9, last: 6, x: 2242 }, { first: 5, last: 1, x: 2385 },
-])
+// Basic Artbooth · Level 3, Hall 7. These are the actual tile coordinates for each row.
+addRow('B-Z', [19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1], [1850,1880,1952,1982,2012,2042,2072,2102,2131,2191,2221,2250,2280,2340,2370,2400,2430,2459,2489], 130)
+const x21a = [1793,1822,1852,1882,1912,1942,1972,2031,2061,2091,2121,2150,2210,2240,2270,2300,2329,2389,2418,2448,2478]
+addRow('B-Y', [21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1], x21a, 197)
+addRow('B-X', [21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1], [1793,1822,1852,1882,1912,1942,1971,2031,2061,2091,2121,2150,2210,2239,2270,2299,2329,2388,2418,2448,2478], 225)
+addRow('B-W', [21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1], [1792,1822,1852,1882,1912,1942,1971,2031,2061,2091,2121,2150,2210,2239,2270,2299,2329,2388,2418,2448,2478], 294)
+addRow('B-V', [21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1], [1792,1822,1852,1882,1912,1942,1971,2031,2061,2091,2121,2150,2210,2239,2270,2299,2329,2388,2419,2448,2478], 322)
+addRow('B-U', [21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1], [1792,1822,1852,1882,1912,1942,1971,2031,2061,2091,2121,2150,2210,2239,2270,2299,2329,2388,2419,2448,2478], 391)
+addRow('B-T', [21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1], [1792,1822,1852,1882,1912,1942,1971,2031,2061,2091,2121,2150,2210,2239,2270,2299,2329,2388,2419,2448,2478], 419)
+const x13 = [2059,2089,2118,2148,2207,2237,2267,2297,2327,2384,2414,2444,2474]
+addRow('B-S', [13,12,11,10,9,8,7,6,5,4,3,2,1], x13, 491)
+addRow('B-R', [12,11,10,9,8,7,6,5,4,3,2,1], [2059,2089,2118,2208,2238,2267,2297,2327,2384,2414,2444,2474], 519)
+addRow('B-Q', [13,12,11,10,9,8,7,6,5,4,3,2,1], x13, 591)
+addRow('B-P', [13,12,11,10,9,8,7,6,5,4,3,2,1], x13, 619)
+addRow('B-N', [12,11,10,9,8,7,6,5,4,3,2,1], [2059,2089,2118,2207,2238,2267,2297,2386,2416,2446,2476,2506], 691)
 
-// Basic Artbooth · Level 1, Hall 6. Booth-number groups and gaps follow the art.
-const row28Xs = [
-  ...[1530, 1557, 1584, 1611], ...[1680, 1707, 1734, 1761, 1788],
-  ...[1846, 1873, 1900, 1927, 1954], ...[2042, 2069, 2096, 2123, 2150],
-  ...[2239, 2266, 2293, 2320, 2347], ...[2414, 2441, 2468, 2495],
-]
-const row28M = [
-  ...[1533, 1560, 1587, 1614, 1641, 1668], ...[1765, 1792, 1819, 1846, 1873, 1900, 1927, 1954],
-  ...[2044, 2071, 2098, 2125, 2152], ...[2248, 2275, 2302, 2329, 2356, 2383, 2410, 2437, 2464],
-]
-const row13Xs = [...[2057, 2084, 2111, 2138], ...[2242, 2269, 2296, 2323, 2350], ...[2414, 2441, 2468, 2495]]
-const row12Xs = [...[2057, 2084, 2111], ...[2242, 2269, 2296, 2323], ...[2385, 2412, 2439, 2466, 2493]]
-const addBasicLevel1Row = (letter: string, y: number, xs: number[]) => {
-  const count = xs.length
-  xs.forEach((x, index) => add(`B-${letter}${String(count - index).padStart(2, '0')}`, x, y, 27, 21))
-}
-addBasicLevel1Row('M', 868, row28M)
-for (const [letter, y] of [['L', 934], ['K', 967], ['J', 1034], ['H', 1067], ['G', 1136], ['F', 1169]] as const) addBasicLevel1Row(letter, y, row28Xs)
-addBasicLevel1Row('E', 1228, row13Xs)
-addBasicLevel1Row('D', 1260, row12Xs)
-addBasicLevel1Row('C', 1330, row13Xs)
-addBasicLevel1Row('B', 1362, row13Xs)
-addBasicLevel1Row('A', 1430, row12Xs)
+// Basic Artbooth · Level 1, Hall 6. Each row has its own coordinates because the sections are offset.
+const n28 = Array.from({length: 28}, (_, i) => 28 - i)
+const n13 = Array.from({length: 13}, (_, i) => 13 - i)
+const n12 = Array.from({length: 12}, (_, i) => 12 - i)
+addRow('B-M', n28, [1532,1562,1591,1621,1651,1681,1770,1800,1830,1860,1889,1919,1949,1979,2038,2068,2098,2128,2158,2218,2247,2277,2306,2336,2396,2426,2456,2486], 869)
+addRow('B-L', n28, [1532,1562,1591,1621,1681,1711,1740,1770,1801,1860,1889,1919,1949,1979,2039,2068,2098,2128,2157,2218,2247,2277,2307,2336,2396,2426,2456,2486], 936)
+addRow('B-K', n28, [1532,1562,1591,1621,1681,1710,1740,1770,1800,1860,1889,1919,1949,1979,2038,2068,2098,2128,2158,2218,2247,2277,2307,2336,2396,2426,2455,2486], 964)
+addRow('B-J', n28, [1532,1562,1591,1621,1681,1711,1740,1770,1800,1860,1889,1920,1949,1979,2038,2068,2098,2128,2157,2217,2247,2277,2306,2336,2396,2426,2455,2486], 1033)
+addRow('B-H', n28, [1532,1562,1591,1621,1681,1711,1740,1770,1801,1860,1889,1919,1949,1979,2038,2068,2098,2128,2157,2217,2247,2276,2306,2336,2396,2426,2456,2486], 1061)
+addRow('B-G', n28, [1532,1562,1591,1621,1681,1711,1740,1770,1800,1860,1889,1919,1949,1979,2038,2068,2098,2128,2157,2217,2247,2277,2306,2336,2396,2426,2456,2486], 1130)
+addRow('B-F', n28, [1532,1562,1591,1621,1681,1711,1740,1770,1801,1860,1889,1919,1949,1979,2038,2068,2098,2128,2157,2218,2247,2276,2306,2336,2396,2426,2455,2486], 1158)
+addRow('B-E', n13, [2066,2096,2126,2155,2215,2245,2274,2304,2334,2392,2421,2451,2481], 1230)
+addRow('B-D', n12, [2066,2096,2125,2215,2244,2274,2304,2334,2392,2422,2451,2481], 1258)
+addRow('B-C', n13, [2066,2096,2125,2155,2215,2244,2274,2304,2334,2392,2422,2451,2481], 1330)
+addRow('B-B', n13, [2066,2096,2126,2155,2215,2244,2274,2304,2334,2392,2422,2451,2481], 1358)
+addRow('B-A', n12, [2066,2096,2126,2215,2244,2274,2304,2394,2424,2454,2483,2513], 1430)
 
 function catalogueBoothCodes(value: string) {
   const match = value.match(/^([PB])-([A-Z])(\d{2})(?:-(\d{2}))?$/i)
