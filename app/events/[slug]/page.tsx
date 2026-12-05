@@ -203,7 +203,7 @@ export default async function EventPage({ params }: Props) {
       )}
 
       {event.slug === 'comic-fiesta-2026' && (
-        <FloorplanDisclosure id="interactive-map" title="Comic Fiesta 2026 floor plan" description="Select a highlighted booth to open its catalogue. Connected booths share the same catalogue link.">
+        <FloorplanDisclosure id="interactive-map" title="Comic Fiesta 2026 floor plan" description="Select a highlighted booth to open its catalogue. Connected booths share the same catalogue link. The cosplay booth area is grayed out and is not linked to catalogues.">
           <FloorplanViewer entries={catalogues.filter((entry) => entry.catalogueType === 'booth_catalogue')}><ComicFiesta2026Floorplan entries={catalogues.filter((entry) => entry.catalogueType === 'booth_catalogue')} /></FloorplanViewer>
         </FloorplanDisclosure>
       )}
