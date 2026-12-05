@@ -1,10 +1,10 @@
 import Image from 'next/image'
 import type { CatalogueEntry } from '@/lib/queries'
 
-type BoothSpot = { booth: string; x: number; y: number }
+type BoothSpot = { booth: string; x: number; y: number; width?: number; height?: number }
 
 const spots: BoothSpot[] = []
-const add = (booth: string, x: number, y: number) => spots.push({ booth, x, y })
+const add = (booth: string, x: number, y: number, width?: number, height?: number) => spots.push({ booth, x, y, width, height })
 const addVertical = (prefix: string, numbers: number[], x: number, startY: number, step: number) => {
   numbers.forEach((number, index) => add(`${prefix}${String(number).padStart(2, '0')}`, x, startY + index * step))
 }
@@ -36,15 +36,15 @@ addVertical('P-A', Array.from({ length: 9 }, (_, index) => index + 1), 932, 177,
 
 // Premium Artbooth · Level 3, Hall 7.
 const addPremiumHallRow = (letter: string, x: number, y: number, topCount: number, bottomCount = topCount) => {
-  for (let number = 1; number <= topCount; number++) add(`P-${letter}${String(number).padStart(2, '0')}`, x + (number - 1) * 26, y)
+  for (let number = 1; number <= topCount; number++) add(`P-${letter}${String(number).padStart(2, '0')}`, x + (number - 1) * 26, y, 25, 24)
   for (let index = 0; index < bottomCount; index++) {
     const number = topCount + bottomCount - index
-    add(`P-${letter}${String(number).padStart(2, '0')}`, x + index * 26, y + 25)
+    add(`P-${letter}${String(number).padStart(2, '0')}`, x + index * 26, y + 25, 25, 24)
   }
 }
-for (let number = 1; number <= 5; number++) add(`P-X${String(number).padStart(2, '0')}`, 1114 + (number - 1) * 26, 118)
-for (let number = 6; number <= 9; number++) add(`P-X${String(number).padStart(2, '0')}`, 1382 + (number - 6) * 26, 118)
-for (let number = 10; number <= 11; number++) add(`P-X${String(number).padStart(2, '0')}`, 1593 + (number - 10) * 26, 118)
+for (let number = 1; number <= 5; number++) add(`P-X${String(number).padStart(2, '0')}`, 1112 + (number - 1) * 26, 120, 25, 25)
+for (let number = 6; number <= 9; number++) add(`P-X${String(number).padStart(2, '0')}`, 1382 + (number - 6) * 26, 120, 25, 25)
+for (let number = 10; number <= 11; number++) add(`P-X${String(number).padStart(2, '0')}`, 1593 + (number - 10) * 26, 120, 25, 25)
 addPremiumHallRow('W', 1124, 188, 5)
 addPremiumHallRow('T', 1288, 188, 6)
 addPremiumHallRow('Q', 1468, 188, 4)
@@ -62,7 +62,7 @@ const addBasicHallRow = (letter: string, y: number, numberGroups: Array<{ first:
     const count = Math.abs(group.last - group.first) + 1
     for (let index = 0; index < count; index++) {
       const number = group.first + direction * index
-      add(`B-${letter}${String(number).padStart(2, '0')}`, group.x + index * 27, y)
+      add(`B-${letter}${String(number).padStart(2, '0')}`, group.x + index * 29, y, 27, 21)
     }
   }
 }
@@ -102,7 +102,7 @@ const row13Xs = [...[2057, 2084, 2111, 2138], ...[2242, 2269, 2296, 2323, 2350],
 const row12Xs = [...[2057, 2084, 2111], ...[2242, 2269, 2296, 2323], ...[2385, 2412, 2439, 2466, 2493]]
 const addBasicLevel1Row = (letter: string, y: number, xs: number[]) => {
   const count = xs.length
-  xs.forEach((x, index) => add(`B-${letter}${String(count - index).padStart(2, '0')}`, x, y))
+  xs.forEach((x, index) => add(`B-${letter}${String(count - index).padStart(2, '0')}`, x, y, 27, 21))
 }
 addBasicLevel1Row('M', 868, row28M)
 for (const [letter, y] of [['L', 934], ['K', 967], ['J', 1034], ['H', 1067], ['G', 1136], ['F', 1169]] as const) addBasicLevel1Row(letter, y, row28Xs)
@@ -133,7 +133,7 @@ export function ComicFiesta2026Floorplan({ entries }: { entries: readonly Catalo
   })
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
+    <div className="rounded-2xl border border-border bg-white shadow-sm">
       <div data-floorplan-canvas className="relative aspect-[2684/1505] w-full">
         <Image
           src="/events/comic-fiesta-2026-floorplan.webp"
@@ -143,12 +143,20 @@ export function ComicFiesta2026Floorplan({ entries }: { entries: readonly Catalo
           className="object-fill"
         />
         <svg viewBox="0 0 2684 1505" preserveAspectRatio="none" className="absolute inset-0 size-full" role="group" aria-label="Interactive Comic Fiesta 2026 artbooth map">
+          <path
+            d="M311 826 H1127 V1178 H311 Z M383 789 H481 V826 H383 Z M666 771 H774 V826 H666 Z M966 789 H1063 V826 H966 Z"
+            fill="#64748b"
+            fillOpacity="0.78"
+            fillRule="evenodd"
+            pointerEvents="none"
+            aria-label="Cosplay booth area unavailable"
+          />
           {spots.map((spot) => {
             const entry = entryByBooth.get(spot.booth)
             return entry ? (
               <a key={spot.booth} href={`/events/${entry.eventSlug}/catalogues/${entry.id}`} aria-label={`${spot.booth}: ${entry.artistName}, open catalogue`}>
                 <title>{`${spot.booth} · ${entry.artistName} — open catalogue`}</title>
-                <rect x={spot.x} y={spot.y} width="22" height="22" rx="2" className="fill-amber-300/30 stroke-amber-100 transition-colors hover:fill-amber-300/75 focus:fill-amber-300/75" strokeWidth="2" />
+                <rect x={spot.x} y={spot.y} width={spot.width ?? 22} height={spot.height ?? 22} rx="2" className="fill-amber-300/30 stroke-amber-100 transition-colors hover:fill-amber-300/75 focus:fill-amber-300/75" strokeWidth="2" />
               </a>
             ) : null
           })}
@@ -156,6 +164,7 @@ export function ComicFiesta2026Floorplan({ entries }: { entries: readonly Catalo
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3 text-sm text-muted-foreground">
         <span className="inline-flex items-center gap-2"><span className="size-3 rounded-sm border-2 border-amber-200 bg-amber-300/40" aria-hidden="true" /> Catalogue listed — click a highlighted booth</span>
+        <span className="inline-flex items-center gap-2"><span className="size-3 rounded-sm bg-slate-500/80" aria-hidden="true" /> Cosplay booth area not mapped</span>
         <span>Connected booth ranges highlight each included tile and open the same catalogue.</span>
       </div>
       {unplacedEntries.length > 0 && (
