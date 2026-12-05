@@ -9,11 +9,11 @@ import { ArtistSocialLinks } from '@/components/artist-social-links'
 import { InstagramPostEmbed } from '@/components/instagram-post-embed'
 import { SocialPostEmbed } from '@/components/social-post-embed'
 import { supportsSocialPostEmbed } from '@/lib/social-post-embed-utils'
-import { CatalogueViewTracker } from '@/components/catalogue-view-tracker'
 import { CatalogueBookmarkPanel } from '@/components/catalogue-bookmark-panel'
 import { CatalogueCover } from '@/components/catalogue-cover'
 import { CalendarReminderButton } from '@/components/calendar-reminder-button'
 import { parsePickupCutoffDates } from '@/lib/pickup-cutoff-dates'
+import { ClearNewCatalogueBadgeOnView, NewCatalogueBadge } from '@/components/new-catalogue-badges'
 
 function displayTag(tag: string) {
   return tag.toLocaleLowerCase().replace(/\b\p{L}/gu, (letter) => letter.toLocaleUpperCase())
@@ -73,18 +73,21 @@ export default async function CatalogueDetailPage({ params }: Props) {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 md:py-14">
-      <CatalogueViewTracker catalogueKey={`${event.slug}:${catalogue.id}`} />
       <Link href={`/events/${event.slug}`} scroll={false} className="inline-flex items-center gap-2 font-semibold hover:text-primary">
         <ArrowLeft className="size-4" aria-hidden="true" /> Back to {event.name} catalogues
       </Link>
       <header className="mt-8 flex flex-wrap items-start justify-between gap-5 border-b border-border pb-6">
+        <ClearNewCatalogueBadgeOnView catalogueKey={`${event.slug}:${catalogue.id}`} />
         <div>
           <p className="text-sm font-semibold uppercase tracking-wider text-primary">{eventNameWithoutRepeatedYear} · {event.year}</p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight md:text-4xl">{catalogue.artistName}</h1>
           <ArtistSocialLinks name={catalogue.artistName} instagrams={catalogue.artistInstagrams} links={catalogue.artistSocialLinks} className="mt-3 flex flex-wrap gap-x-4 gap-y-2" linkClassName="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-primary" />
         </div>
         <div className="flex flex-col items-start gap-2">
-          <span className="rounded-md bg-foreground px-3 py-1.5 text-sm font-bold text-background">Booth {catalogue.booth}</span>
+          <div className="flex items-center gap-2">
+            <span className="rounded-md bg-foreground px-3 py-1.5 text-sm font-bold text-background">Booth {catalogue.booth}</span>
+            <NewCatalogueBadge catalogueKey={`${event.slug}:${catalogue.id}`} />
+          </div>
           <span className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2 text-sm font-extrabold shadow-sm ${catalogue.stampRally ? 'border-emerald-800 bg-emerald-700 text-white' : 'border-border bg-muted text-foreground'}`}>
             <span aria-hidden="true">{catalogue.stampRally ? '✦' : '♡'}</span>
             Stamp Rally · {catalogue.stampRally ? 'Yes' : 'No'}

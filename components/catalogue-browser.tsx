@@ -15,6 +15,7 @@ import { normalizedTag, uniqueSortedTags } from '@/lib/tag-utils'
 import { getCloudBookmarks, removeCloudBookmark, saveCloudBookmark, syncCloudBookmarks } from '@/app/actions/bookmark-accounts'
 import { CalendarReminderButton } from '@/components/calendar-reminder-button'
 import { parsePickupCutoffDates } from '@/lib/pickup-cutoff-dates'
+import { NewCatalogueBadge, NewCatalogueBadgeTracker } from '@/components/new-catalogue-badges'
 
 function displayTag(tag: string) {
   return tag.toLocaleLowerCase().replace(/\b\p{L}/gu, (letter) => letter.toLocaleUpperCase())
@@ -57,15 +58,6 @@ type StampRallyEntry = {
 
 function storedStringSet(value: unknown) {
   return new Set(Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [])
-}
-
-function readViewedCatalogues() {
-  try {
-    const stored = JSON.parse(window.localStorage.getItem('mcc:viewed-catalogues') ?? '[]')
-    return new Set(Array.isArray(stored) ? stored.filter((item): item is string => typeof item === 'string') : [])
-  } catch {
-    return new Set<string>()
-  }
 }
 
 function BoothNumberText({ value }: { value: string }) {
@@ -276,7 +268,6 @@ export function CatalogueBrowser({ entries, eventName, boothNumbers = [], stampR
   const [bookmarkMemos, setBookmarkMemos] = useState<Record<string, string>>({})
   const [bookmarkMemosLoaded, setBookmarkMemosLoaded] = useState(false)
   const [bookmarkColorFilters, setBookmarkColorFilters] = useState<Set<BookmarkColor>>(new Set())
-  const [viewedCatalogues, setViewedCatalogues] = useState<Set<string>>(new Set())
   const [showBookmarkedOnly, setShowBookmarkedOnly] = useState(false)
   const [accountUsername, setAccountUsername] = useState('')
   const storageKey = entries[0]?.eventSlug ? `mcc:catalogue-filters:${entries[0].eventSlug}` : null
@@ -362,21 +353,6 @@ export function CatalogueBrowser({ entries, eventName, boothNumbers = [], stampR
       // Default labels are used if stored label data is unavailable or invalid.
     } finally {
       setBookmarkLabelsLoaded(true)
-    }
-  }, [])
-
-  useEffect(() => {
-    const syncViewed = () => setViewedCatalogues(readViewedCatalogues())
-    syncViewed()
-    window.addEventListener('storage', syncViewed)
-    window.addEventListener('pageshow', syncViewed)
-    window.addEventListener('focus', syncViewed)
-    window.addEventListener('mcc:viewed-catalogues-updated', syncViewed)
-    return () => {
-      window.removeEventListener('storage', syncViewed)
-      window.removeEventListener('pageshow', syncViewed)
-      window.removeEventListener('focus', syncViewed)
-      window.removeEventListener('mcc:viewed-catalogues-updated', syncViewed)
     }
   }, [])
 
@@ -613,6 +589,7 @@ export function CatalogueBrowser({ entries, eventName, boothNumbers = [], stampR
 
   return (
     <div className="flex flex-col gap-8">
+      <NewCatalogueBadgeTracker entries={entries} />
       <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-5">
         <div role="group" aria-label="Catalogue type" className="flex flex-wrap gap-2">
           {([
@@ -824,7 +801,6 @@ export function CatalogueBrowser({ entries, eventName, boothNumbers = [], stampR
             const entryKey = `${entry.eventSlug}:${entry.id}`
             const isBookmarked = bookmarks.has(entryKey)
             const bookmarkLabel = bookmarkLabels[entryKey] ?? DEFAULT_BOOKMARK_LABEL
-            const isViewed = viewedCatalogues.has(entryKey)
             const pickupCutoffDates = entry.catalogueType === 'pickup_only' ? parsePickupCutoffDates(entry.orderCutoff) : []
             const pickupCalendarEntries = pickupCutoffDates.map((cutoff, index) => ({
               sourceKey: 'pickup-cutoff:' + entry.eventSlug + ':' + entry.id + ':' + index + ':' + cutoff.date,
@@ -839,6 +815,7 @@ export function CatalogueBrowser({ entries, eventName, boothNumbers = [], stampR
                 <span className="text-xs font-bold uppercase tracking-wider">Booth number</span>
                 <div className="flex items-center gap-2">
                   <span className="rounded-md bg-accent px-3 py-1 font-heading text-lg font-extrabold text-accent-foreground">{entry.booth}</span>
+                  <NewCatalogueBadge catalogueKey={entryKey} />
                   <BookmarkEditor
                     isBookmarked={isBookmarked}
                     label={bookmarkLabel}
@@ -873,7 +850,6 @@ export function CatalogueBrowser({ entries, eventName, boothNumbers = [], stampR
                   <h3 className="min-w-0 flex-1 text-lg font-bold leading-tight">
                     <Link href={`/events/${entry.eventSlug}/catalogues/${entry.id}`} onClick={rememberCatalogueListPosition} title={entry.artistName} className="block truncate hover:text-primary">{entry.artistName}</Link>
                   </h3>
-                  {isViewed && <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800"><Check className="size-3.5" aria-hidden="true" />Viewed</span>}
                 </div>
                 {(() => {
                   const accounts = getArtistSocialAccounts(entry.artistInstagrams, entry.artistSocialLinks)

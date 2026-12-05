@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import { useSavedCatalogueKeys } from '@/lib/use-saved-catalogue-keys'
 import type { CatalogueEntry } from '@/lib/queries'
 
 type BoothSpot = {
@@ -82,6 +83,7 @@ function findEntry(spot: BoothSpot, entries: readonly CatalogueEntry[]) {
 }
 
 export function AnimeFestFloorplan({ entries }: { entries: readonly CatalogueEntry[] }) {
+  const savedCatalogueKeys = useSavedCatalogueKeys()
   return (
     <div className="overflow-visible rounded-2xl border border-border bg-[#0b1324] shadow-sm">
         <div data-floorplan-canvas className="relative aspect-[1688/802] w-full">
@@ -106,6 +108,7 @@ export function AnimeFestFloorplan({ entries }: { entries: readonly CatalogueEnt
             const cosplayMarket = (spot.zone === 'D' && spot.number >= 9 && spot.number <= 12)
               || spot.zone === 'E' || spot.zone === 'J' || spot.zone === 'K'
             const entry = findEntry(spot, entries)
+            const isBookmarked = Boolean(entry && savedCatalogueKeys.has(`${entry.eventSlug}:${entry.id}`))
             const href = entry && !cosplayMarket ? `/events/${entry.eventSlug}/catalogues/${entry.id}` : undefined
             const box = { x: spot.x - 17, y: spot.y - 17, width: 34, height: 34 }
             return cosplayMarket ? (
@@ -114,9 +117,9 @@ export function AnimeFestFloorplan({ entries }: { entries: readonly CatalogueEnt
                 <rect {...box} rx="3" fill="#6b7280" fillOpacity="0.82" stroke="#f3f4f6" strokeOpacity="0.85" strokeWidth="1.5" />
               </g>
             ) : entry && href ? (
-              <a key={boothLabel} href={href} aria-label={`${boothLabel}: ${entry.artistName}`}>
+              <a key={boothLabel} href={href} aria-label={`${boothLabel}: ${entry.artistName}${isBookmarked ? ", saved catalogue" : ""}`}>
                 <title>{`${boothLabel} · ${entry.artistName} — open catalogue`}</title>
-                <rect {...box} rx="3" className="fill-amber-300/20 stroke-amber-200/90 transition-colors hover:fill-amber-200/45 focus:fill-amber-200/45" strokeWidth="2.5" />
+                <rect {...box} rx="3" className={isBookmarked ? "fill-emerald-500/70 stroke-emerald-950 transition-colors hover:fill-emerald-400/80 focus:fill-emerald-400/80" : "fill-amber-300/20 stroke-amber-200/90 transition-colors hover:fill-amber-200/45 focus:fill-amber-200/45"} strokeWidth="2.5" />
               </a>
             ) : (
               <g key={boothLabel} aria-label={`${boothLabel}: catalogue not listed yet`}>
@@ -127,7 +130,9 @@ export function AnimeFestFloorplan({ entries }: { entries: readonly CatalogueEnt
           })}
         </svg>
       </div>
+      <div className="sr-only" aria-live="polite">Saved catalogues are highlighted green on this floorplan.</div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/10 px-4 py-3 text-sm text-white">
+        <span className="inline-flex items-center gap-2"><span className="size-3 rounded-sm border-2 border-emerald-950 bg-emerald-500" aria-hidden="true" /> Saved catalogue</span>
         <span className="inline-flex items-center gap-2"><span className="size-3 rounded-sm border-2 border-amber-200 bg-amber-300/30" aria-hidden="true" /> Catalogue listed — click the booth</span>
         <span className="inline-flex items-center gap-2"><span className="size-3 rounded-sm border border-white/80 bg-gray-500" aria-hidden="true" /> Cosplay Market</span>
         <p className="basis-full text-white/80">D9–D12 and booths in sections E, J, and K are part of the Cosplay Market. We only collect Artist Alley and Art Market catalogues, so these booths are not included.</p>

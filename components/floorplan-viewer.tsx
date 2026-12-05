@@ -12,10 +12,25 @@ export function FloorplanViewer({ entries, children }: { entries: readonly Catal
   const viewportRef = useRef<HTMLDivElement>(null)
   const [zoom, setZoom] = useState(1)
   const [selected, setSelected] = useState<CatalogueEntry | null>(null)
+  const [horizontalScroll, setHorizontalScroll] = useState({ left: 0, max: 0 })
+
+  const updateHorizontalScroll = () => {
+    const viewport = viewportRef.current
+    if (!viewport) return
+    const max = Math.max(0, viewport.scrollWidth - viewport.clientWidth)
+    setHorizontalScroll({ left: Math.min(viewport.scrollLeft, max), max })
+  }
 
   useEffect(() => {
-    const canvas = viewportRef.current?.querySelector<HTMLElement>('[data-floorplan-canvas]')
+    const viewport = viewportRef.current
+    const canvas = viewport?.querySelector<HTMLElement>('[data-floorplan-canvas]')
     if (canvas) canvas.style.width = `${zoom * 100}%`
+    updateHorizontalScroll()
+    if (!viewport) return
+    const observer = new ResizeObserver(updateHorizontalScroll)
+    observer.observe(viewport)
+    if (canvas) observer.observe(canvas)
+    return () => observer.disconnect()
   }, [zoom])
 
   useEffect(() => {
@@ -41,9 +56,27 @@ export function FloorplanViewer({ entries, children }: { entries: readonly Catal
   }
 
   return <div className="relative">
-    <div ref={viewportRef} onClick={handleMapClick} className="max-h-[82vh] overflow-auto rounded-2xl border border-border bg-card">
+    <div ref={viewportRef} onScroll={updateHorizontalScroll} onClick={handleMapClick} className="max-h-[82vh] overflow-auto rounded-2xl border border-border bg-card">
       {children}
     </div>
+    {horizontalScroll.max > 0 && <div className="mt-2 rounded-xl border border-border bg-card px-3 py-2">
+      <label htmlFor="floorplan-horizontal-scroll" className="mb-1 block text-xs font-medium text-muted-foreground">Scroll map left or right</label>
+      <input
+        id="floorplan-horizontal-scroll"
+        type="range"
+        min={0}
+        max={horizontalScroll.max}
+        step={1}
+        value={horizontalScroll.left}
+        onChange={(event) => {
+          const left = Number(event.currentTarget.value)
+          if (viewportRef.current) viewportRef.current.scrollLeft = left
+          setHorizontalScroll((current) => ({ ...current, left }))
+        }}
+        className="block h-5 w-full cursor-ew-resize accent-primary"
+        aria-label="Scroll floorplan horizontally"
+      />
+    </div>}
     <div role="group" aria-label="Floorplan zoom controls" className="absolute right-3 top-3 z-20 flex items-center gap-1 rounded-xl border border-border bg-card/95 p-1 shadow-lg backdrop-blur">
       <button type="button" aria-label="Zoom out" title="Zoom out" disabled={zoom <= 1} onClick={() => setZoom((value) => Math.max(1, Math.round((value - 0.25) * 100) / 100))} className="rounded-lg p-2 hover:bg-muted disabled:opacity-40"><Minus className="size-4" /></button>
       <span className="min-w-12 text-center text-xs font-semibold tabular-nums">{Math.round(zoom * 100)}%</span>

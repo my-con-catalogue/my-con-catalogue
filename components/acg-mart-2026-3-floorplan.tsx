@@ -1,4 +1,7 @@
+'use client'
+
 import Image from 'next/image'
+import { useSavedCatalogueKeys } from '@/lib/use-saved-catalogue-keys'
 import type { CatalogueEntry } from '@/lib/queries'
 
 type BoothSpot = { booth: string; points: string }
@@ -74,6 +77,7 @@ function findCatalogue(booth: string, entries: readonly CatalogueEntry[]) {
 }
 
 export function AcgMart2026Floorplan({ entries }: { entries: readonly CatalogueEntry[] }) {
+  const savedCatalogueKeys = useSavedCatalogueKeys()
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
       <div data-floorplan-canvas className="relative aspect-[1188/1124] w-full">
@@ -88,11 +92,12 @@ export function AcgMart2026Floorplan({ entries }: { entries: readonly CatalogueE
         <svg viewBox="0 0 1188 1124" preserveAspectRatio="none" className="absolute inset-0 size-full" role="group" aria-label="ACG Mart 2026 / 3.0 interactive booth map">
           {boothSpots.map((spot) => {
             const entry = findCatalogue(spot.booth, entries)
+            const isBookmarked = Boolean(entry && savedCatalogueKeys.has(`${entry.eventSlug}:${entry.id}`))
             const name = entry?.artistName ?? boothNames[spot.booth]
             return entry ? (
               <a key={spot.booth} href={`/events/${entry.eventSlug}/catalogues/${entry.id}`} aria-label={`${spot.booth}: ${name}, open catalogue`}>
                 <title>{`${spot.booth} · ${name} — open catalogue`}</title>
-                <polygon points={spot.points} className="fill-amber-300/20 stroke-amber-100 transition-colors hover:fill-amber-200/55 focus:fill-amber-200/55" strokeWidth="2.5" />
+                <polygon points={spot.points} className={isBookmarked ? "fill-emerald-500/70 stroke-emerald-950 transition-colors hover:fill-emerald-400/80 focus:fill-emerald-400/80" : "fill-amber-300/20 stroke-amber-100 transition-colors hover:fill-amber-200/55 focus:fill-amber-200/55"} strokeWidth="2.5" />
               </a>
             ) : (
               <g key={spot.booth} aria-label={`${spot.booth}: ${name}, catalogue not listed yet`}>
@@ -103,7 +108,9 @@ export function AcgMart2026Floorplan({ entries }: { entries: readonly CatalogueE
           })}
         </svg>
       </div>
+      <div className="sr-only" aria-live="polite">Saved catalogues are highlighted green on this floorplan.</div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3 text-sm text-muted-foreground">
+        <span className="inline-flex items-center gap-2"><span className="size-3 rounded-sm border-2 border-emerald-950 bg-emerald-500" aria-hidden="true" /> Saved catalogue</span>
         <span className="inline-flex items-center gap-2"><span className="size-3 rounded-sm border-2 border-amber-200 bg-amber-300/30" aria-hidden="true" /> Catalogue listed — click the booth</span>
         <span className="inline-flex items-center gap-2"><span className="size-3 rounded-sm border border-stone-700 bg-stone-700" aria-hidden="true" /> R01–R21 booth — catalogue not listed yet</span>
       </div>

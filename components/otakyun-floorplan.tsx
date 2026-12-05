@@ -1,4 +1,7 @@
+'use client'
+
 import Image from 'next/image'
+import { useSavedCatalogueKeys } from '@/lib/use-saved-catalogue-keys'
 import type { CatalogueEntry } from '@/lib/queries'
 
 type BoothRect = {
@@ -88,6 +91,7 @@ function findCatalogue(booth: number, entries: readonly CatalogueEntry[]) {
 }
 
 export function OtakyunFloorplan({ entries }: { entries: readonly CatalogueEntry[] }) {
+  const savedCatalogueKeys = useSavedCatalogueKeys()
   return (
     <div className="overflow-visible rounded-2xl border border-border bg-[#202e70] shadow-sm">
       <div data-floorplan-canvas className="relative aspect-[772/497] w-full">
@@ -109,12 +113,13 @@ export function OtakyunFloorplan({ entries }: { entries: readonly CatalogueEntry
           {crBooths.map((booth) => {
             const label = `CR${String(booth.booth).padStart(2, '0')}`
             const entry = findCatalogue(booth.booth, entries)
+            const isBookmarked = Boolean(entry && savedCatalogueKeys.has(`${entry.eventSlug}:${entry.id}`))
             const rect = { x: booth.x, y: booth.y, width: booth.width, height: booth.height }
 
             return entry ? (
-              <a key={label} href={`/events/${entry.eventSlug}/catalogues/${entry.id}`} aria-label={`${label}: ${entry.artistName}, open catalogue`}>
+              <a key={label} href={`/events/${entry.eventSlug}/catalogues/${entry.id}`} aria-label={`${label}: ${entry.artistName}${isBookmarked ? ", saved catalogue" : ""}, open catalogue`}>
                 <title>{`${label} · ${entry.artistName} — open catalogue`}</title>
-                <rect {...rect} rx="2" className="fill-amber-300/25 stroke-amber-100 transition-colors hover:fill-amber-200/55 focus:fill-amber-200/55" strokeWidth="2.5" />
+                <rect {...rect} rx="2" className={isBookmarked ? "fill-emerald-500/70 stroke-emerald-950 transition-colors hover:fill-emerald-400/80 focus:fill-emerald-400/80" : "fill-amber-300/25 stroke-amber-100 transition-colors hover:fill-amber-200/55 focus:fill-amber-200/55"} strokeWidth="2.5" />
               </a>
             ) : (
               <g key={label} aria-label={`${label}: catalogue not listed yet`}>
@@ -125,7 +130,9 @@ export function OtakyunFloorplan({ entries }: { entries: readonly CatalogueEntry
           })}
         </svg>
       </div>
+      <div className="sr-only" aria-live="polite">Saved catalogues are highlighted green on this floorplan.</div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/10 px-4 py-3 text-sm text-white">
+        <span className="inline-flex items-center gap-2"><span className="size-3 rounded-sm border-2 border-emerald-950 bg-emerald-500" aria-hidden="true" /> Saved catalogue</span>
         <span className="inline-flex items-center gap-2"><span className="size-3 rounded-sm border-2 border-amber-100 bg-amber-300/30" aria-hidden="true" /> CR booth with catalogue — click to open</span>
         <span className="inline-flex items-center gap-2"><span className="size-3 rounded-sm border border-gray-200 bg-gray-500" aria-hidden="true" /> EX / CO booths — not collected</span>
         <p className="basis-full text-white/75">EX (Exhibitor) and CO (Community) booths are outside the Artist Alley catalogue. Other CR booths will become clickable when their catalogue is added.</p>

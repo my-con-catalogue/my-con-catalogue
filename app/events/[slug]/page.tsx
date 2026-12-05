@@ -12,6 +12,7 @@ import { AcgMatsuri2026Floorplan } from '@/components/acg-matsuri-2026-floorplan
 import { Mahoumeki2026Floorplan } from '@/components/mahoumeki-2026-floorplan'
 import { AcgMart2026Floorplan } from '@/components/acg-mart-2026-3-floorplan'
 import { Hobbycon2026Floorplan } from '@/components/hobbycon-2026-floorplan'
+import { ComicFiesta2026Floorplan } from '@/components/comic-fiesta-2026-floorplan'
 import { EventEntryBadge } from '@/components/event-entry-badge'
 import { EventStatusBadge } from '@/components/event-status-badge'
 import { InstagramIcon } from '@/components/social-icons'
@@ -143,6 +144,11 @@ export default async function EventPage({ params }: Props) {
                 Interactive map
               </a>
             )}
+            {event.slug === 'comic-fiesta-2026' && (
+              <a href="#interactive-map" className="rounded-full border border-foreground bg-card px-4 py-2 text-sm font-semibold hover:bg-foreground hover:text-background">
+                Interactive map
+              </a>
+            )}
             {event.slug === 'hobbycon-2026' && (
               <a href="#interactive-map" className="rounded-full border border-foreground bg-card px-4 py-2 text-sm font-semibold hover:bg-foreground hover:text-background">
                 Interactive map
@@ -193,6 +199,12 @@ export default async function EventPage({ params }: Props) {
       {event.slug === 'acg-mart-2026-3' && (
         <FloorplanDisclosure id="interactive-map" title="ACG Mart 2026 / 3.0 floor plan" description="Select a highlighted booth to preview its catalogue. Use the zoom controls to explore the map.">
           <FloorplanViewer entries={catalogues.filter((entry) => entry.catalogueType === 'booth_catalogue')}><AcgMart2026Floorplan entries={catalogues.filter((entry) => entry.catalogueType === 'booth_catalogue')} /></FloorplanViewer>
+        </FloorplanDisclosure>
+      )}
+
+      {event.slug === 'comic-fiesta-2026' && (
+        <FloorplanDisclosure id="interactive-map" title="Comic Fiesta 2026 floor plan" description="Select a highlighted booth to open its catalogue. Connected booths share the same catalogue link. The cosplay booth area is grayed out and is not linked to catalogues.">
+          <FloorplanViewer entries={catalogues.filter((entry) => entry.catalogueType === 'booth_catalogue')}><ComicFiesta2026Floorplan entries={catalogues.filter((entry) => entry.catalogueType === 'booth_catalogue')} /></FloorplanViewer>
         </FloorplanDisclosure>
       )}
 
