@@ -16,6 +16,7 @@ import { getCloudBookmarks, removeCloudBookmark, saveCloudBookmark, syncCloudBoo
 import { CalendarReminderButton } from '@/components/calendar-reminder-button'
 import { parsePickupCutoffDates } from '@/lib/pickup-cutoff-dates'
 import { NewCatalogueBadge, NewCatalogueBadgeTracker } from '@/components/new-catalogue-badges'
+import { SavedCataloguesPdfExport } from '@/components/saved-catalogues-pdf-export'
 
 function displayTag(tag: string) {
   return tag.toLocaleLowerCase().replace(/\b\p{L}/gu, (letter) => letter.toLocaleUpperCase())
@@ -422,6 +423,7 @@ export function CatalogueBrowser({ entries, eventName, boothNumbers = [], stampR
     if (!bookmarkMemosLoaded) return
     try {
       window.localStorage.setItem(bookmarkMemoStorageKey, JSON.stringify(bookmarkMemos))
+      window.dispatchEvent(new Event('mcc:bookmarks-updated'))
     } catch {
       // The current page still reflects memo edits if browser storage is unavailable.
     }
@@ -551,6 +553,7 @@ export function CatalogueBrowser({ entries, eventName, boothNumbers = [], stampR
     setBookmarkLabels((current) => ({ ...current, [key]: label }))
     setBookmarkMemos((current) => ({ ...current, [key]: memo }))
     void saveCloudBookmark({ key, labelName: label.name, labelColor: label.color, memo })
+    window.dispatchEvent(new Event('mcc:bookmarks-updated'))
   }
 
   const saveStampRallyBookmark = (rally: StampRallyEntry, label: BookmarkLabel, memo: string) => {
@@ -559,6 +562,7 @@ export function CatalogueBrowser({ entries, eventName, boothNumbers = [], stampR
     setBookmarkLabels((current) => ({ ...current, [key]: label }))
     setBookmarkMemos((current) => ({ ...current, [key]: memo }))
     void saveCloudBookmark({ key, labelName: label.name, labelColor: label.color, memo })
+    window.dispatchEvent(new Event('mcc:bookmarks-updated'))
   }
 
   const removeStampRallyBookmark = (rally: StampRallyEntry) => {
@@ -567,6 +571,7 @@ export function CatalogueBrowser({ entries, eventName, boothNumbers = [], stampR
     setBookmarkLabels((current) => { const next = { ...current }; delete next[key]; return next })
     setBookmarkMemos((current) => { const next = { ...current }; delete next[key]; return next })
     void removeCloudBookmark(key)
+    window.dispatchEvent(new Event('mcc:bookmarks-updated'))
   }
 
   const removeBookmark = (entry: CatalogueEntry) => {
@@ -579,6 +584,7 @@ export function CatalogueBrowser({ entries, eventName, boothNumbers = [], stampR
     setBookmarkLabels((current) => { const next = { ...current }; delete next[key]; return next })
     setBookmarkMemos((current) => { const next = { ...current }; delete next[key]; return next })
     void removeCloudBookmark(key)
+    window.dispatchEvent(new Event('mcc:bookmarks-updated'))
   }
 
   const savedCount = typeEntries.filter((entry) => bookmarks.has(`${entry.eventSlug}:${entry.id}`)).length + stampRallies.filter((rally) => bookmarks.has(`${rally.eventSlug}:sr-${rally.id}`)).length
@@ -589,6 +595,7 @@ export function CatalogueBrowser({ entries, eventName, boothNumbers = [], stampR
 
   return (
     <div className="flex flex-col gap-8">
+      <SavedCataloguesPdfExport entries={entries} eventName={eventName || entries[0]?.eventSlug || 'Event'} />
       <NewCatalogueBadgeTracker entries={entries} />
       <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-5">
         <div role="group" aria-label="Catalogue type" className="flex flex-wrap gap-2">
