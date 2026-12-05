@@ -4,6 +4,7 @@ import { SiteHeader } from '@/components/site-header'
 import { SiteFooter } from '@/components/site-footer'
 import { CatalogueScrollRestoration } from '@/components/catalogue-scroll-restoration'
 import { WeeklyVercelAnalytics } from '@/components/weekly-vercel-analytics'
+import { KofiSupportWidget } from '@/components/kofi-support-widget'
 import './globals.css'
 
 const bricolage = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-bricolage' })
@@ -41,6 +42,7 @@ export default function RootLayout({
         <main className="flex-1">{children}</main>
         <SiteFooter />
         <WeeklyVercelAnalytics />
+        <KofiSupportWidget />
       </body>
     </html>
   )
