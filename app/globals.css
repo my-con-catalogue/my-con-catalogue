@@ -68,3 +68,36 @@
   }
 }
 
+.mcc-pdf-print-hidden { display: none; }
+.mcc-pdf-printing { display: block; position: fixed; inset: 0 auto auto 0; width: 100%; visibility: hidden; z-index: -1; }
+
+@media print {
+  @page { size: landscape; margin: 10mm; }
+  body * { visibility: hidden !important; }
+  #mcc-saved-catalogues-print,
+  #mcc-saved-catalogues-print * { visibility: visible !important; }
+  #mcc-saved-catalogues-print.mcc-pdf-printing {
+    display: block !important;
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    color: #172033 !important;
+    background: white !important;
+    font: 10pt/1.35 Arial, sans-serif !important;
+  }
+  .mcc-pdf-header { border-bottom: 2px solid #e5e7eb; margin-bottom: 8mm; padding-bottom: 4mm; }
+  .mcc-pdf-header h1 { font-size: 22pt !important; font-weight: 700 !important; margin: 0 0 2mm !important; }
+  .mcc-pdf-header p, .mcc-pdf-map p { color: #4b5563 !important; margin: 0 !important; }
+  .mcc-pdf-map { break-after: page; }
+  .mcc-pdf-map h2, .mcc-pdf-list > h2 { font-size: 17pt !important; font-weight: 700 !important; margin: 0 0 4mm !important; }
+  .mcc-pdf-map img { display: block; width: 100%; max-height: 155mm; object-fit: contain; }
+  .mcc-pdf-map p { margin-top: 3mm !important; }
+  .mcc-pdf-list ol { columns: 2; column-gap: 10mm; padding-left: 7mm; }
+  .mcc-pdf-list ol > li { break-inside: avoid; margin: 0 0 5mm; padding: 0 0 3mm; border-bottom: 1px solid #d1d5db; }
+  .mcc-pdf-list h3 { font-size: 13pt !important; font-weight: 700 !important; margin: 0 0 2mm !important; }
+  .mcc-pdf-list p, .mcc-pdf-list ul { margin: 1mm 0 !important; }
+  .mcc-pdf-list ul { padding-left: 5mm; }
+  .mcc-pdf-list a { color: #075985 !important; text-decoration: underline !important; overflow-wrap: anywhere; }
+  .mcc-pdf-note { white-space: pre-wrap; }
+}
+
